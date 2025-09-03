@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام دردشة بسيط</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            transform: translateY(20px);
+            opacity: 0;
+            animation: fadeInUp 0.8s forwards;
+        }
+
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(45deg, #ffecd2, #fcb69f);
+            color: #333;
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            color: white;
+        }
+
+        .btn-search {
+            background: linear-gradient(45deg, #38d9a9, #20bf6b);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn:active {
+            transform: translateY(-1px);
+        }
+
+        .profile-pic-upload {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0;
+        }
+
+        .profile-pic-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #667eea;
+            display: block;
+            margin: 10px auto;
+        }
+
+        .user-id-display {
+            background: linear-gradient(45deg, #a8edea, #fed6e3);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .chat-container {
+            display: flex;
+            height: 70vh;
+            gap: 20px;
+        }
+
+        .chat-sidebar {
+            flex: 0 0 300px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .chat-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            border-radius: 18px;
+            max-width: 70%;
+            animation: slideIn 0.5s ease;
+        }
+
+        .message.sent {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            margin-left: auto;
+            text-align: right;
+        }
+
+        .message.received {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .message-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .message-input input {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 25px;
+            font-size: 16px;
+        }
+
+        .search-section {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            display: flex;
+            gap: 10px;
+        }
+
+        .search-input input {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 14px;
+        }
+
+        .search-input button {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 15px;
+            text-align: right;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .admin-table th {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .admin-table tr:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.01);
+            transition: all 0.3s ease;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .nav-tab {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            background: rgba(102, 126, 234, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .user-item {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            background: rgba(102, 126, 234, 0.1);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-item:hover {
+            background: rgba(102, 126, 234, 0.2);
+            transform: translateX(5px);
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #667eea;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            font-weight: bold;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .toggle-link {
+            color: #667eea;
+            cursor: pointer;
+            text-decoration: underline;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        .toggle-link:hover {
+            color: #764ba2;
+        }
+
+        .auth-mode-switch {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .chat-container {
+                flex-direction: column;
+                height: auto;
+            }
+            
+            .chat-sidebar {
+                flex: none;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+
+        /* Loading spinner */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- صفحة التسجيل/تسجيل الدخول -->
+        <div id="auth-section" class="card">
+            <div class="header">
+                <h1>🌟 مرحباً بك في نظام الدردشة 🌟</h1>
+                <div class="auth-mode-switch">
+                    <span id="auth-mode-text">سجل الآن للبدء في المحادثة</span>
+                    <br>
+                    <span class="toggle-link" id="auth-toggle">لديك حساب؟ سجل دخول</span>
+                </div>
+            </div>
+            
+            <!-- نموذج التسجيل -->
+            <div id="registration-form-container">
+                <form id="registration-form">
+                    <div class="form-group">
+                        <label for="name">الاسم الكامل</label>
+                        <input type="text" id="name" name="name" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone">رقم الهاتف</label>
+                        <input type="tel" id="phone" name="phone" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email">البريد الإلكتروني</label>
+                        <input type="email" id="email" name="email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password">كلمة المرور</label>
+                        <input type="password" id="password" name="password" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="profile-pic">الصورة الشخصية (اختياري)</label>
+                        <input type="file" id="profile-pic" accept="image/*">
+                        <img id="profile-preview" class="profile-pic-preview hidden" alt="معاينة الصورة">
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 20px;">
+                        تسجيل الحساب
+                    </button>
+                </form>
+            </div>
+
+            <!-- نموذج تسجيل الدخول -->
+            <div id="login-form-container" class="hidden">
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">البريد الإلكتروني</label>
+                        <input type="email" id="login-email" name="email" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login-password">كلمة المرور</label>
+                        <input type="password" id="login-password" name="password" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 20px;">
+                        تسجيل الدخول
+                    </button>
+                </form>
+            </div>
+            
+            <div style="text-align: center;">
+                <p>هل لديك حساب مسؤول؟</p>
+                <button id="show-admin-login" class="btn btn-secondary">دخول المسؤول</button>
+            </div>
+        </div>
+
+        <!-- صفحة تسجيل دخول المسؤول -->
+        <div id="admin-login-section" class="card hidden">
+            <div class="header">
+                <h1>🔐 دخول المسؤول</h1>
+            </div>
+            
+            <form id="admin-login-form">
+                <div class="form-group">
+                    <label for="admin-email">البريد الإلكتروني</label>
+                    <input type="email" id="admin-email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="admin-password">كلمة المرور</label>
+                    <input type="password" id="admin-password" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-bottom: 20px;">
+                    دخول
+                </button>
+            </form>
+            
+            <div style="text-align: center;">
+                <button id="back-to-auth" class="btn btn-secondary">العودة للتسجيل</button>
+            </div>
+        </div>
+
+        <!-- صفحة الدردشة الرئيسية -->
+        <div id="chat-section" class="hidden">
+            <div class="card">
+                <div class="header">
+                    <h1>💬 نظام الدردشة</h1>
+                    <div id="user-info"></div>
+                    <button id="logout-btn" class="btn btn-secondary">تسجيل الخروج</button>
+                </div>
+                
+                <div class="chat-container">
+                    <div class="chat-sidebar">
+                        <!-- قسم البحث -->
+                        <div class="search-section">
+                            <h4 style="margin-bottom: 10px;">🔍 بحث عن مستخدم</h4>
+                            <div class="search-input">
+                                <input type="text" id="search-user-id" placeholder="أدخل معرف المستخدم (ID)">
+                                <button class="btn btn-search" id="search-btn">بحث</button>
+                            </div>
+                        </div>
+
+                        <div class="nav-tabs">
+                            <button class="nav-tab active" id="tab-admin-chat">دردشة المسؤول</button>
+                            <button class="nav-tab" id="tab-contacts">الأصدقاء</button>
+                        </div>
+                        
+                        <div id="admin-chat-tab" class="tab-content">
+                            <div class="user-item" id="admin-chat-btn">
+                                <div class="user-avatar">👨‍💼</div>
+                                <div>
+                                    <div style="font-weight: bold;">المسؤول</div>
+                                    <div style="font-size: 0.9em; opacity: 0.7;">اضغط للدردشة</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="contacts-tab" class="tab-content hidden">
+                            <div id="contacts-list">
+                                <div style="text-align: center; padding: 20px; color: #666;">
+                                    لا توجد أصدقاء بعد<br>
+                                    ابحث عن مستخدم لبدء المحادثة
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-main">
+                        <div id="chat-header" style="text-align: center; padding: 15px; background: rgba(102, 126, 234, 0.1); border-radius: 10px; margin-bottom: 20px;">
+                            اختر محادثة للبدء
+                        </div>
+                        
+                        <div id="messages" class="messages"></div>
+                        
+                        <div id="message-input" class="message-input">
+                            <input type="text" id="message-text" placeholder="اكتب رسالتك هنا..." disabled>
+                            <button id="send-btn" class="btn btn-primary" disabled>إرسال</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- لوحة تحكم المسؤول -->
+        <div id="admin-dashboard" class="hidden">
+            <div class="card">
+                <div class="header">
+                    <h1>🎛️ لوحة تحكم المسؤول</h1>
+                    <button id="admin-logout-btn" class="btn btn-secondary">تسجيل الخروج</button>
+                </div>
+                
+                <div class="nav-tabs">
+                    <button class="nav-tab active" id="admin-tab-users">إدارة المستخدمين</button>
+                    <button class="nav-tab" id="admin-tab-messages">الرسائل</button>
+                </div>
+                
+                <div id="admin-users-tab" class="tab-content">
+                    <h3>قائمة المستخدمين</h3>
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>الصورة</th>
+                                <th>الاسم</th>
+                                <th>رقم الهاتف</th>
+                                <th>البريد الإلكتروني</th>
+                                <th>المعرف</th>
+                                <th>الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-users-list"></tbody>
+                    </table>
+                </div>
+                
+                <div id="admin-messages-tab" class="tab-content hidden">
+                    <div class="chat-container">
+                        <div class="chat-sidebar">
+                            <h3>المحادثات</h3>
+                            <div id="admin-conversations-list"></div>
+                        </div>
+                        
+                        <div class="chat-main">
+                            <div id="admin-chat-header" style="text-align: center; padding: 15px; background: rgba(102, 126, 234, 0.1); border-radius: 10px; margin-bottom: 20px;">
+                                اختر محادثة للعرض
+                            </div>
+                            
+                            <div id="admin-messages" class="messages"></div>
+                            
+                            <div id="admin-message-input" class="message-input">
+                                <input type="text" id="admin-message-text" placeholder="اكتب رسالتك للمستخدم..." disabled>
+                                <button id="admin-send-btn" class="btn btn-primary" disabled>إرسال</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // متغيرات عامة
+        let currentUser = null;
+        let currentChat = null;
+        let isAdmin = false;
+        let currentAdminChat = null;
+        let isLoginMode = false;
+
+        // تحميل البيانات عند بدء التطبيق
+        window.addEventListener('DOMContentLoaded', function() {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // التحقق من وجود مستخدم مسجل دخوله
+            const savedUser = localStorage.getItem('currentUser');
+            const savedAdmin = localStorage.getItem('isAdminLoggedIn');
+            
+            if (savedAdmin === 'true') {
+                showAdminDashboard();
+            } else if (savedUser) {
+                currentUser = JSON.parse(savedUser);
+                showChatSection();
+            } else {
+                showAuthSection();
+            }
+            
+            setupEventListeners();
+        }
+
+        function setupEventListeners() {
+            // التبديل بين التسجيل وتسجيل الدخول
+            document.getElementById('auth-toggle').addEventListener('click', toggleAuthMode);
+            
+            // تسجيل المستخدم
+            document.getElementById('registration-form').addEventListener('submit', handleRegistration);
+            
+            // تسجيل دخول المستخدم
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            
+            // تسجيل دخول المسؤول
+            document.getElementById('admin-login-form').addEventListener('submit', handleAdminLogin);
+            
+            // التنقل بين الصفحات
+            document.getElementById('show-admin-login').addEventListener('click', showAdminLoginSection);
+            document.getElementById('back-to-auth').addEventListener('click', showAuthSection);
+            
+            // تسجيل الخروج
+            document.getElementById('logout-btn').addEventListener('click', logout);
+            document.getElementById('admin-logout-btn').addEventListener('click', adminLogout);
+            
+            // معاينة الصورة الشخصية
+            document.getElementById('profile-pic').addEventListener('change', previewProfilePicture);
+            
+            // البحث
+            document.getElementById('search-btn').addEventListener('click', searchUser);
+            document.getElementById('search-user-id').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchUser();
+                }
+            });
+            
+            // إرسال الرسائل
+            document.getElementById('send-btn').addEventListener('click', sendMessage);
+            document.getElementById('message-text').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendMessage();
+                }
+            });
+            
+            // إرسال رسائل المسؤول
+            document.getElementById('admin-send-btn').addEventListener('click', sendAdminMessage);
+            document.getElementById('admin-message-text').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    sendAdminMessage();
+                }
+            });
+            
+            // التبديل بين التبويبات
+            document.getElementById('tab-admin-chat').addEventListener('click', () => switchTab('admin-chat'));
+            document.getElementById('tab-contacts').addEventListener('click', () => switchTab('contacts'));
+            document.getElementById('admin-tab-users').addEventListener('click', () => switchAdminTab('users'));
+            document.getElementById('admin-tab-messages').addEventListener('click', () => switchAdminTab('messages'));
+            
+            // بدء دردشة مع المسؤول
+            document.getElementById('admin-chat-btn').addEventListener('click', startAdminChat);
+        }
+
+        // التبديل بين التسجيل وتسجيل الدخول
+        function toggleAuthMode() {
+            const authModeText = document.getElementById('auth-mode-text');
+            const authToggle = document.getElementById('auth-toggle');
+            const registrationContainer = document.getElementById('registration-form-container');
+            const loginContainer = document.getElementById('login-form-container');
+            
+            if (isLoginMode) {
+                // التبديل إلى وضع التسجيل
+                authModeText.textContent = 'سجل الآن للبدء في المحادثة';
+                authToggle.textContent = 'لديك حساب؟ سجل دخول';
+                registrationContainer.classList.remove('hidden');
+                loginContainer.classList.add('hidden');
+                isLoginMode = false;
+            } else {
+                // التبديل إلى وضع تسجيل الدخول
+                authModeText.textContent = 'سجل دخول إلى حسابك';
+                authToggle.textContent = 'ليس لديك حساب؟ سجل الآن';
+                registrationContainer.classList.add('hidden');
+                loginContainer.classList.remove('hidden');
+                isLoginMode = true;
+            }
+        }
+
+        // تسجيل دخول المستخدم
+        function handleLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.email === email && u.password === password);
+            
+            if (user) {
+                currentUser = user;
+                localStorage.setItem('currentUser', JSON.stringify(user));
+                showAlert('تم تسجيل الدخول بنجاح!', 'success');
+                setTimeout(() => {
+                    showChatSection();
+                }, 1000);
+            } else {
+                showAlert('البريد الإلكتروني أو كلمة المرور غير صحيحة!', 'error');
+            }
+        }
+
+        // البحث عن مستخدم
+        function searchUser() {
+            const searchId = document.getElementById('search-user-id').value.trim();
+            if (!searchId) {
+                showAlert('يرجى إدخال معرف المستخدم', 'error');
+                return;
+            }
+            
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const targetUser = users.find(user => user.id === searchId);
+            
+            if (!targetUser) {
+                showAlert('المستخدم غير موجود', 'error');
+                return;
+            }
+            
+            if (targetUser.id === currentUser.id) {
+                showAlert('لا يمكنك محادثة نفسك', 'error');
+                return;
+            }
+            
+            // بدء المحادثة مع المستخدم
+            startChatWith(targetUser);
+            document.getElementById('search-user-id').value = '';
+            showAlert('تم العثور على المستخدم!', 'success');
+        }
+
+        // التسجيل
+        function handleRegistration(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const userData = {
+                id: generateUserId(),
+                name: formData.get('name'),
+                phone: formData.get('phone'),
+                email: formData.get('email'),
+                password: formData.get('password'),
+                profilePicture: null,
+                registeredAt: new Date().toISOString()
+            };
+            
+            // معالجة الصورة الشخصية
+            const profilePic = document.getElementById('profile-pic').files[0];
+            if (profilePic) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    userData.profilePicture = e.target.result;
+                    completeRegistration(userData);
+                };
+                reader.readAsDataURL(profilePic);
+            } else {
+                completeRegistration(userData);
+            }
+        }
+
+        function completeRegistration(userData) {
+            // حفظ المستخدم في localStorage
+            let users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            // التحقق من عدم وجود البريد مسبقاً
+            if (users.find(user => user.email === userData.email)) {
+                showAlert('البريد الإلكتروني مسجل مسبقاً!', 'error');
+                return;
+            }
+            
+            users.push(userData);
+            localStorage.setItem('users', JSON.stringify(users));
+            
+            // تسجيل دخول المستخدم
+            currentUser = userData;
+            localStorage.setItem('currentUser', JSON.stringify(userData));
+            
+            showAlert('تم التسجيل بنجاح!', 'success');
+            setTimeout(() => {
+                showChatSection();
+            }, 1000);
+        }
+
+        // تسجيل دخول المسؤول
+        function handleAdminLogin(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            
+            if (email === 'anas011mo81@gmail.com' && password === 'mo') {
+                isAdmin = true;
+                localStorage.setItem('isAdminLoggedIn', 'true');
+                showAlert('تم تسجيل الدخول بنجاح!', 'success');
+                setTimeout(() => {
+                    showAdminDashboard();
+                }, 1000);
+            } else {
+                showAlert('بيانات دخول غير صحيحة!', 'error');
+            }
+        }
+
+        // توليد معرف فريد للمستخدم
+        function generateUserId() {
+            return 'USER_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        }
+
+        // معاينة الصورة الشخصية
+        function previewProfilePicture(e) {
+            const file = e.target.files[0];
+            const preview = document.getElementById('profile-preview');
+            
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    preview.src = e.target.result;
+                    preview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // عرض الأقسام المختلفة
+        function showAuthSection() {
+            hideAllSections();
+            document.getElementById('auth-section').classList.remove('hidden');
+        }
+
+        function showAdminLoginSection() {
+            hideAllSections();
+            document.getElementById('admin-login-section').classList.remove('hidden');
+        }
+
+        function showChatSection() {
+            hideAllSections();
+            document.getElementById('chat-section').classList.remove('hidden');
+            
+            // عرض معلومات المستخدم
+            const userInfo = document.getElementById('user-info');
+            userInfo.innerHTML = `
+                <div class="user-id-display">
+                    ${currentUser.profilePicture ? 
+                        `<img src="${currentUser.profilePicture}" alt="صورة شخصية" class="user-avatar" style="width: 40px; height: 40px; margin-left: 10px;">` : 
+                        '👤'
+                    }
+                    <strong>${currentUser.name}</strong><br>
+                    <small>معرفك: ${currentUser.id}</small>
+                </div>
+            `;
+            
+            updateContactsList();
+        }
+
+        function showAdminDashboard() {
+            hideAllSections();
+            document.getElementById('admin-dashboard').classList.remove('hidden');
+            updateAdminUsersList();
+            updateAdminConversations();
+        }
+
+        function hideAllSections() {
+            const sections = ['auth-section', 'admin-login-section', 'chat-section', 'admin-dashboard'];
+            sections.forEach(section => {
+                document.getElementById(section).classList.add('hidden');
+            });
+        }
+
+        // التبديل بين التبويبات
+        function switchTab(tabName) {
+            // إزالة الفئة النشطة من جميع التبويبات
+            document.querySelectorAll('#chat-section .nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // إضافة الفئة النشطة للتبويب الحالي
+            document.getElementById('tab-' + tabName).classList.add('active');
+            
+            // إخفاء جميع محتويات التبويبات
+            document.getElementById('admin-chat-tab').classList.add('hidden');
+            document.getElementById('contacts-tab').classList.add('hidden');
+            
+            // إظهار محتوى التبويب المحدد
+            document.getElementById(tabName + '-tab').classList.remove('hidden');
+        }
+
+        function switchAdminTab(tabName) {
+            // إزالة الفئة النشطة من جميع التبويبات
+            document.querySelectorAll('#admin-dashboard .nav-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // إضافة الفئة النشطة للتبويب الحالي
+            document.getElementById('admin-tab-' + tabName).classList.add('active');
+            
+            // إخفاء جميع محتويات التبويبات
+            document.getElementById('admin-users-tab').classList.add('hidden');
+            document.getElementById('admin-messages-tab').classList.add('hidden');
+            
+            // إظهار محتوى التبويب المحدد
+            document.getElementById('admin-' + tabName + '-tab').classList.remove('hidden');
+        }
+
+        // تحديث قائمة الأصدقاء (المستخدمين الذين تم التواصل معهم)
+        function updateContactsList() {
+            const contactsList = document.getElementById('contacts-list');
+            const contacts = getContacts();
+            
+            contactsList.innerHTML = '';
+            
+            if (contacts.length === 0) {
+                contactsList.innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #666;">
+                        لا توجد أصدقاء بعد<br>
+                        ابحث عن مستخدم لبدء المحادثة
+                    </div>
+                `;
+                return;
+            }
+            
+            contacts.forEach(user => {
+                const contactItem = document.createElement('div');
+                contactItem.className = 'user-item';
+                contactItem.innerHTML = `
+                    ${user.profilePicture ? 
+                        `<img src="${user.profilePicture}" alt="صورة ${user.name}" class="user-avatar">` : 
+                        '<div class="user-avatar">👤</div>'
+                    }
+                    <div>
+                        <div style="font-weight: bold;">${user.name}</div>
+                        <div style="font-size: 0.9em; opacity: 0.7;">${user.id}</div>
+                    </div>
+                `;
+                contactItem.addEventListener('click', () => startChatWith(user));
+                contactsList.appendChild(contactItem);
+            });
+        }
+
+        // الحصول على قائمة الأصدقاء
+        function getContacts() {
+            const conversations = JSON.parse(localStorage.getItem('conversations') || '{}');
+            const adminConversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const contactIds = new Set();
+            
+            // من المحادثات العادية
+            Object.keys(conversations).forEach(chatKey => {
+                const [userId1, userId2] = chatKey.split('_');
+                if (userId1 === currentUser.id) {
+                    contactIds.add(userId2);
+                } else if (userId2 === currentUser.id) {
+                    contactIds.add(userId1);
+                }
+            });
+            
+            // من محادثات المسؤول
+            if (adminConversations[currentUser.id]) {
+                // إضافة المسؤول كصديق إذا كان هناك محادثة معه
+                contactIds.add('admin');
+            }
+            
+            const contacts = [];
+            contactIds.forEach(contactId => {
+                if (contactId !== 'admin') {
+                    const user = users.find(u => u.id === contactId);
+                    if (user) {
+                        contacts.push(user);
+                    }
+                }
+            });
+            
+            return contacts;
+        }
+
+        // إضافة مستخدم إلى قائمة الأصدقاء (يحدث تلقائياً عند بدء المحادثة)
+        function addToContacts(userId) {
+            // يتم إضافة المستخدم تلقائياً عند إرسال أو استقبال رسالة
+            updateContactsList();
+        }
+
+        // تحديث قائمة المستخدمين في لوحة المسؤول
+        function updateAdminUsersList() {
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const tbody = document.getElementById('admin-users-list');
+            
+            tbody.innerHTML = '';
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>
+                        ${user.profilePicture ? 
+                            `<img src="${user.profilePicture}" alt="صورة ${user.name}" class="user-avatar" style="width: 40px; height: 40px;">` : 
+                            '👤'
+                        }
+                    </td>
+                    <td>${user.name}</td>
+                    <td>${user.phone}</td>
+                    <td>${user.email}</td>
+                    <td style="font-family: monospace;">${user.id}</td>
+                    <td>
+                        <button class="btn btn-danger" onclick="deleteUser('${user.id}')">
+                            حذف
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // تحديث محادثات المسؤول
+        function updateAdminConversations() {
+            const conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+            const conversationsList = document.getElementById('admin-conversations-list');
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            
+            conversationsList.innerHTML = '';
+            
+            Object.keys(conversations).forEach(userId => {
+                const user = users.find(u => u.id === userId);
+                if (user) {
+                    const conversationItem = document.createElement('div');
+                    conversationItem.className = 'user-item';
+                    conversationItem.innerHTML = `
+                        ${user.profilePicture ? 
+                            `<img src="${user.profilePicture}" alt="صورة ${user.name}" class="user-avatar">` : 
+                            '<div class="user-avatar">👤</div>'
+                        }
+                        <div>
+                            <div style="font-weight: bold;">${user.name}</div>
+                            <div style="font-size: 0.9em; opacity: 0.7;">
+                                ${conversations[userId].length} رسائل
+                            </div>
+                        </div>
+                    `;
+                    conversationItem.addEventListener('click', () => openAdminConversation(userId));
+                    conversationsList.appendChild(conversationItem);
+                }
+            });
+        }
+
+        // حذف مستخدم
+        function deleteUser(userId) {
+            if (confirm('هل أنت متأكد من حذف هذا المستخدم؟')) {
+                let users = JSON.parse(localStorage.getItem('users') || '[]');
+                users = users.filter(user => user.id !== userId);
+                localStorage.setItem('users', JSON.stringify(users));
+                
+                // حذف محادثات المستخدم
+                let conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+                delete conversations[userId];
+                localStorage.setItem('adminConversations', JSON.stringify(conversations));
+                
+                // حذف المحادثات العادية
+                let regularConversations = JSON.parse(localStorage.getItem('conversations') || '{}');
+                Object.keys(regularConversations).forEach(chatKey => {
+                    if (chatKey.includes(userId)) {
+                        delete regularConversations[chatKey];
+                    }
+                });
+                localStorage.setItem('conversations', JSON.stringify(regularConversations));
+                
+                updateAdminUsersList();
+                updateAdminConversations();
+                showAlert('تم حذف المستخدم بنجاح!', 'success');
+            }
+        }
+
+        // بدء دردشة مع المسؤول
+        function startAdminChat() {
+            currentChat = 'admin';
+            document.getElementById('chat-header').innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                    <div class="user-avatar">👨‍💼</div>
+                    <div>
+                        <div style="font-weight: bold;">المسؤول</div>
+                        <div style="font-size: 0.9em; opacity: 0.7;">متاح الآن</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('message-text').disabled = false;
+            document.getElementById('send-btn').disabled = false;
+            
+            loadAdminMessages();
+        }
+
+        // بدء دردشة مع مستخدم آخر
+        function startChatWith(user) {
+            currentChat = user.id;
+            document.getElementById('chat-header').innerHTML = `
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                    ${user.profilePicture ? 
+                        `<img src="${user.profilePicture}" alt="صورة ${user.name}" class="user-avatar">` : 
+                        '<div class="user-avatar">👤</div>'
+                    }
+                    <div>
+                        <div style="font-weight: bold;">${user.name}</div>
+                        <div style="font-size: 0.9em; opacity: 0.7;">${user.id}</div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('message-text').disabled = false;
+            document.getElementById('send-btn').disabled = false;
+            
+            loadMessages(user.id);
+            
+            // التبديل إلى تبويب الأصدقاء إذا لم يكن نشطاً
+            switchTab('contacts');
+        }
+
+        // تحميل رسائل المسؤول
+        function loadAdminMessages() {
+            if (!currentUser) return;
+            
+            const conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+            const messages = conversations[currentUser.id] || [];
+            
+            displayMessages(messages);
+        }
+
+        // تحميل الرسائل
+        function loadMessages(userId) {
+            const conversations = JSON.parse(localStorage.getItem('conversations') || '{}');
+            const chatKey = [currentUser.id, userId].sort().join('_');
+            const messages = conversations[chatKey] || [];
+            
+            displayMessages(messages);
+        }
+
+        // عرض الرسائل
+        function displayMessages(messages) {
+            const messagesContainer = document.getElementById('messages');
+            messagesContainer.innerHTML = '';
+            
+            messages.forEach(message => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${message.senderId === currentUser.id || (isAdmin && message.senderId === 'admin') ? 'sent' : 'received'}`;
+                
+                const senderName = message.senderName || (message.senderId === 'admin' ? 'المسؤول' : 'مستخدم');
+                const time = new Date(message.timestamp).toLocaleString('ar-SA');
+                
+                messageDiv.innerHTML = `
+                    <div style="font-weight: bold; margin-bottom: 5px;">${senderName}</div>
+                    <div>${message.text}</div>
+                    <div style="font-size: 0.8em; opacity: 0.7; margin-top: 5px;">${time}</div>
+                `;
+                messagesContainer.appendChild(messageDiv);
+            });
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // إرسال رسالة
+        function sendMessage() {
+            const messageText = document.getElementById('message-text').value.trim();
+            if (!messageText || !currentChat) return;
+            
+            const message = {
+                id: Date.now() + '_' + Math.random().toString(36).substring(2, 9),
+                senderId: currentUser.id,
+                senderName: currentUser.name,
+                text: messageText,
+                timestamp: new Date().toISOString()
+            };
+            
+            if (currentChat === 'admin') {
+                // إرسال رسالة للمسؤول
+                let conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+                if (!conversations[currentUser.id]) {
+                    conversations[currentUser.id] = [];
+                }
+                conversations[currentUser.id].push(message);
+                localStorage.setItem('adminConversations', JSON.stringify(conversations));
+                loadAdminMessages();
+            } else {
+                // إرسال رسالة لمستخدم آخر
+                let conversations = JSON.parse(localStorage.getItem('conversations') || '{}');
+                const chatKey = [currentUser.id, currentChat].sort().join('_');
+                if (!conversations[chatKey]) {
+                    conversations[chatKey] = [];
+                }
+                conversations[chatKey].push(message);
+                localStorage.setItem('conversations', JSON.stringify(conversations));
+                loadMessages(currentChat);
+                
+                // تحديث قائمة الأصدقاء
+                updateContactsList();
+            }
+            
+            document.getElementById('message-text').value = '';
+        }
+
+        // فتح محادثة في لوحة المسؤول
+        function openAdminConversation(userId) {
+            currentAdminChat = userId;
+            const users = JSON.parse(localStorage.getItem('users') || '[]');
+            const user = users.find(u => u.id === userId);
+            
+            if (user) {
+                document.getElementById('admin-chat-header').innerHTML = `
+                    <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                        ${user.profilePicture ? 
+                            `<img src="${user.profilePicture}" alt="صورة ${user.name}" class="user-avatar">` : 
+                            '<div class="user-avatar">👤</div>'
+                        }
+                        <div>
+                            <div style="font-weight: bold;">${user.name}</div>
+                            <div style="font-size: 0.9em; opacity: 0.7;">${user.id}</div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('admin-message-text').disabled = false;
+                document.getElementById('admin-send-btn').disabled = false;
+                
+                loadAdminConversation(userId);
+            }
+        }
+
+        // تحميل محادثة في لوحة المسؤول
+        function loadAdminConversation(userId) {
+            const conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+            const messages = conversations[userId] || [];
+            
+            const messagesContainer = document.getElementById('admin-messages');
+            messagesContainer.innerHTML = '';
+            
+            messages.forEach(message => {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${message.senderId === 'admin' ? 'sent' : 'received'}`;
+                
+                const senderName = message.senderId === 'admin' ? 'المسؤول' : message.senderName;
+                const time = new Date(message.timestamp).toLocaleString('ar-SA');
+                
+                messageDiv.innerHTML = `
+                    <div style="font-weight: bold; margin-bottom: 5px;">${senderName}</div>
+                    <div>${message.text}</div>
+                    <div style="font-size: 0.8em; opacity: 0.7; margin-top: 5px;">${time}</div>
+                `;
+                messagesContainer.appendChild(messageDiv);
+            });
+            
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        // إرسال رسالة من المسؤول
+        function sendAdminMessage() {
+            const messageText = document.getElementById('admin-message-text').value.trim();
+            if (!messageText || !currentAdminChat) return;
+            
+            const message = {
+                id: Date.now() + '_' + Math.random().toString(36).substring(2, 9),
+                senderId: 'admin',
+                senderName: 'المسؤول',
+                text: messageText,
+                timestamp: new Date().toISOString()
+            };
+            
+            let conversations = JSON.parse(localStorage.getItem('adminConversations') || '{}');
+            if (!conversations[currentAdminChat]) {
+                conversations[currentAdminChat] = [];
+            }
+            conversations[currentAdminChat].push(message);
+            localStorage.setItem('adminConversations', JSON.stringify(conversations));
+            
+            loadAdminConversation(currentAdminChat);
+            document.getElementById('admin-message-text').value = '';
+        }
+
+        // تسجيل الخروج
+        function logout() {
+            currentUser = null;
+            currentChat = null;
+            localStorage.removeItem('currentUser');
+            showAuthSection();
+        }
+
+        function adminLogout() {
+            isAdmin = false;
+            currentAdminChat = null;
+            localStorage.removeItem('isAdminLoggedIn');
+            showAuthSection();
+        }
+
+        // عرض الرسائل التنبيهية
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            // إضافة التنبيه إلى أول card مرئي
+            const visibleCard = document.querySelector('.card:not(.hidden)');
+            if (visibleCard) {
+                visibleCard.insertBefore(alertDiv, visibleCard.firstChild);
+                
+                // إزالة التنبيه بعد 3 ثوان
+                setTimeout(() => {
+                    alertDiv.remove();
+                }, 3000);
+            }
+        }
+
+        // تحديث العرض كل 30 ثانية لإظهار الرسائل الجديدة
+        setInterval(() => {
+            if (currentUser && currentChat === 'admin') {
+                loadAdminMessages();
+            } else if (currentUser && currentChat && currentChat !== 'admin') {
+                loadMessages(currentChat);
+            }
+            
+            if (isAdmin && currentAdminChat) {
+                loadAdminConversation(currentAdminChat);
+            }
+            
+            // تحديث قائمة الأصدقاء
+            if (currentUser && !isAdmin) {
+                updateContactsList();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
